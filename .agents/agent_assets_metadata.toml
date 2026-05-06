@@ -1,0 +1,8 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "gqTD59jkiKyAhJCTKqzdV"
+uri = "file://sistema-rpg-online.tar.gz"
+type = "unspecified"
+title = "Sistema de RPG Online — código completo"
