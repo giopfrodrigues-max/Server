@@ -415,12 +415,15 @@ components:
           type: string
         code:
           type: string
+        hasPassword:
+          type: boolean
         createdAt:
           type: string
       required:
         - id
         - name
         - code
+        - hasPassword
         - createdAt
 
     SessionWithToken:
@@ -450,6 +453,9 @@ components:
           type: string
         masterName:
           type: string
+        masterPassword:
+          type: ["string", "null"]
+          description: Optional campaign password (if set, players must enter it to join)
       required:
         - name
         - masterName
@@ -459,6 +465,9 @@ components:
       properties:
         playerName:
           type: string
+        password:
+          type: ["string", "null"]
+          description: Campaign password if one is set
       required:
         - playerName
 

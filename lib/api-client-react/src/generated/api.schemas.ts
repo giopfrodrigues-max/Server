@@ -13,6 +13,7 @@ export interface Session {
   id: number;
   name: string;
   code: string;
+  hasPassword: boolean;
   createdAt: string;
 }
 
@@ -27,10 +28,20 @@ export interface SessionWithToken {
 export interface CreateSessionBody {
   name: string;
   masterName: string;
+  /**
+   * Optional campaign password (if set, players must enter it to join)
+   * @nullable
+   */
+  masterPassword?: string | null;
 }
 
 export interface JoinSessionBody {
   playerName: string;
+  /**
+   * Campaign password if one is set
+   * @nullable
+   */
+  password?: string | null;
 }
 
 export interface JoinSessionResponse {

@@ -20,6 +20,12 @@ export const HealthCheckResponse = zod.object({
 export const CreateSessionBody = zod.object({
   name: zod.string(),
   masterName: zod.string(),
+  masterPassword: zod
+    .string()
+    .nullish()
+    .describe(
+      "Optional campaign password (if set, players must enter it to join)",
+    ),
 });
 
 /**
@@ -33,6 +39,7 @@ export const GetSessionResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
   code: zod.string(),
+  hasPassword: zod.boolean(),
   createdAt: zod.string(),
 });
 
@@ -45,6 +52,7 @@ export const JoinSessionParams = zod.object({
 
 export const JoinSessionBody = zod.object({
   playerName: zod.string(),
+  password: zod.string().nullish().describe("Campaign password if one is set"),
 });
 
 export const JoinSessionResponse = zod.object({
