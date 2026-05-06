@@ -1,22 +1,28 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: RPG System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: sessions
+    description: Game session operations
+  - name: characters
+    description: Player character operations
+  - name: npcs
+    description: NPC operations
+  - name: map
+    description: Map operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +30,372 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /sessions:
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a new game session (master)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionBody"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionWithToken"
+
+  /sessions/{code}:
+    get:
+      operationId: getSession
+      tags: [sessions]
+      summary: Get session info by code
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "404":
+          description: Session not found
+
+  /sessions/{sessionId}/join:
+    post:
+      operationId: joinSession
+      tags: [sessions]
+      summary: Join a session as a player
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinSessionBody"
+      responses:
+        "200":
+          description: Joined successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JoinSessionResponse"
+        "404":
+          description: Session not found
+
+  /sessions/{sessionId}/characters:
+    get:
+      operationId: listCharacters
+      tags: [characters]
+      summary: List characters in session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of characters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Character"
+    post:
+      operationId: createCharacter
+      tags: [characters]
+      summary: Create a character in session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCharacterBody"
+      responses:
+        "201":
+          description: Character created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Character"
+
+  /sessions/{sessionId}/characters/{characterId}:
+    get:
+      operationId: getCharacter
+      tags: [characters]
+      summary: Get a specific character
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: characterId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Character data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Character"
+        "404":
+          description: Not found
+    put:
+      operationId: updateCharacter
+      tags: [characters]
+      summary: Update a character sheet
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: characterId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCharacterBody"
+      responses:
+        "200":
+          description: Updated character
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Character"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteCharacter
+      tags: [characters]
+      summary: Delete a character (master only)
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: characterId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenBody"
+      responses:
+        "204":
+          description: Deleted
+        "403":
+          description: Forbidden
+
+  /sessions/{sessionId}/npcs:
+    get:
+      operationId: listNpcs
+      tags: [npcs]
+      summary: List NPCs in session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of NPCs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Npc"
+    post:
+      operationId: createNpc
+      tags: [npcs]
+      summary: Create a NPC (master only)
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNpcBody"
+      responses:
+        "201":
+          description: NPC created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Npc"
+        "403":
+          description: Forbidden
+
+  /sessions/{sessionId}/npcs/{npcId}:
+    put:
+      operationId: updateNpc
+      tags: [npcs]
+      summary: Update a NPC (master only)
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: npcId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNpcBody"
+      responses:
+        "200":
+          description: Updated NPC
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Npc"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteNpc
+      tags: [npcs]
+      summary: Delete a NPC (master only)
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: npcId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenBody"
+      responses:
+        "204":
+          description: Deleted
+        "403":
+          description: Forbidden
+
+  /sessions/{sessionId}/map:
+    get:
+      operationId: getMap
+      tags: [map]
+      summary: Get session map state
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Map state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MapState"
+    put:
+      operationId: updateMap
+      tags: [map]
+      summary: Update session map (master only)
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMapBody"
+      responses:
+        "200":
+          description: Updated map
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MapState"
+        "403":
+          description: Forbidden
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +406,304 @@ components:
       required:
         - status
 
+    Session:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        code:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - code
+        - createdAt
+
+    SessionWithToken:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        code:
+          type: string
+        masterToken:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - code
+        - masterToken
+        - createdAt
+
+    CreateSessionBody:
+      type: object
+      properties:
+        name:
+          type: string
+        masterName:
+          type: string
+      required:
+        - name
+        - masterName
+
+    JoinSessionBody:
+      type: object
+      properties:
+        playerName:
+          type: string
+      required:
+        - playerName
+
+    JoinSessionResponse:
+      type: object
+      properties:
+        playerId:
+          type: string
+        playerToken:
+          type: string
+        playerName:
+          type: string
+        sessionId:
+          type: integer
+      required:
+        - playerId
+        - playerToken
+        - playerName
+        - sessionId
+
+    TokenBody:
+      type: object
+      properties:
+        token:
+          type: string
+      required:
+        - token
+
+    Character:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+        playerName:
+          type: string
+        playerToken:
+          type: string
+        name:
+          type: string
+        pinColor:
+          type: ["string", "null"]
+        pinImageUrl:
+          type: ["string", "null"]
+        sheet:
+          type: object
+          description: Full sheet JSON (pages, attributes, etc.)
+          additionalProperties: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - sessionId
+        - playerName
+        - playerToken
+        - name
+        - sheet
+        - createdAt
+        - updatedAt
+
+    CreateCharacterBody:
+      type: object
+      properties:
+        token:
+          type: string
+        playerName:
+          type: string
+        name:
+          type: string
+        pinColor:
+          type: ["string", "null"]
+        pinImageUrl:
+          type: ["string", "null"]
+        sheet:
+          type: object
+          additionalProperties: true
+      required:
+        - token
+        - playerName
+        - name
+        - sheet
+
+    UpdateCharacterBody:
+      type: object
+      properties:
+        token:
+          type: string
+        name:
+          type: string
+        pinColor:
+          type: ["string", "null"]
+        pinImageUrl:
+          type: ["string", "null"]
+        sheet:
+          type: object
+          additionalProperties: true
+      required:
+        - token
+        - sheet
+
+    Npc:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+        name:
+          type: string
+        maxHp:
+          type: integer
+        currentHp:
+          type: integer
+        pinColor:
+          type: ["string", "null"]
+        pinImageUrl:
+          type: ["string", "null"]
+        attributes:
+          type: object
+          additionalProperties: true
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - sessionId
+        - name
+        - maxHp
+        - currentHp
+        - attributes
+        - createdAt
+        - updatedAt
+
+    CreateNpcBody:
+      type: object
+      properties:
+        token:
+          type: string
+        name:
+          type: string
+        maxHp:
+          type: integer
+        currentHp:
+          type: integer
+        pinColor:
+          type: ["string", "null"]
+        pinImageUrl:
+          type: ["string", "null"]
+        attributes:
+          type: object
+          additionalProperties: true
+        randomize:
+          type: boolean
+        randomizeMin:
+          type: integer
+        randomizeMax:
+          type: integer
+      required:
+        - token
+        - name
+        - maxHp
+        - currentHp
+
+    UpdateNpcBody:
+      type: object
+      properties:
+        token:
+          type: string
+        name:
+          type: string
+        maxHp:
+          type: integer
+        currentHp:
+          type: integer
+        pinColor:
+          type: ["string", "null"]
+        pinImageUrl:
+          type: ["string", "null"]
+        attributes:
+          type: object
+          additionalProperties: true
+      required:
+        - token
+
+    MapPin:
+      type: object
+      properties:
+        id:
+          type: string
+        entityId:
+          type: integer
+        entityType:
+          type: string
+          enum: [character, npc]
+        x:
+          type: number
+        y:
+          type: number
+        label:
+          type: string
+        color:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        currentHp:
+          type: ["integer", "null"]
+        maxHp:
+          type: ["integer", "null"]
+      required:
+        - id
+        - entityId
+        - entityType
+        - x
+        - y
+        - label
+
+    MapState:
+      type: object
+      properties:
+        sessionId:
+          type: integer
+        imageUrl:
+          type: ["string", "null"]
+        pins:
+          type: array
+          items:
+            $ref: "#/components/schemas/MapPin"
+      required:
+        - sessionId
+        - pins
+
+    UpdateMapBody:
+      type: object
+      properties:
+        token:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        pins:
+          type: array
+          items:
+            $ref: "#/components/schemas/MapPin"
+      required:
+        - token

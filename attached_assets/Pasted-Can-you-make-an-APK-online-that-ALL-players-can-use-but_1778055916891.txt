@@ -1,0 +1,19 @@
+Can you make an APK "online" that ALL players can use but only can see and edit your one or see trusted ones. and The master can see and edit ALL?
+Can The master "host" and The players connect to The RPG (Server from an master), to no need to host on Playstore or use It offline?
+Make it to work like hamachi, master hosts, and player conect, them The master Will have access to ALL sheets from server, and creates NPC sheets automaticly (can set min-max values to randomize, or edit The generated ones). ALL in portuguese (Brazil)
+Make The options add New page to have editability, vários options of template, an inventory template WITH weight, and an options that makes It an infinity storage, but The only Pages that come from defaut is The Principal, Habilidades, lore ones.
+And ALL add options, like in inventario If is It an item, armor, weapon... In habilidades, If its an dobra, sub-dobra, especialidade, etc... Etc...
+
+
+Os pnj devem ter atributos de vida devem ser editaveis pelo mestre e barra de vida atual no título para rápida edição. Com a opção do mestre abrir uma imagem como mesa, e puxar um pin colorido (tipo banco imobiliário) com a vida e nome de um PJ ou PNJ.
+
+Se o personagem tiver um PNG (transparente, um pin de personagem próprio) o mestre puxa esse ao invés de um alfinete colorido.
+
+Se estiver usando mapa, existirá a opção de rodar um dados com física, que funciona de verdade, com as mesmas funções do bot "Rollem Next" da "Rollem.Rocks" para o discord... Não quero as funções para o discord, sim parecidas com a do bot do Discord.
+
+Com todas aquela funções do bot rollem Next, de rodar vários dados escolhendo entre maior/menor, somar tudo, somar um número ao dado selecionado no final, adicionar a opção de escolher o resultado dentre os resultados dos dados rolados se não tiver marcado maior ou menos, e etc.
+tudo isso não deve ser através de uso código pelos jogadores ou o mestre no site, e sim ter layout interativo, o mestre define as condições e o player do roda os dados.
+
+Dados customizados usam o formato do "d1000" que é um peão, e se adequa lá cada anel com o limite numérico exemplo 1d234; o anel superior (numeral mais a esquerda) terá os número 0, 1 e 2; o do meio terá 0,1,2,3; e o inferior (número mais a direita) terá 1,2,3,4.
+
+Aí depois eu quero um rar com tudo isso

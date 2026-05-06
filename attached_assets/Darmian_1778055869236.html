@@ -1,0 +1,312 @@
+<meta name='viewport' content='width=device-width, initial-scale=1'/><!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DARMIAN: O BESOURO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        body { background: linear-gradient(to bottom, #1f2937, #111827); }
+        .tab-active { border-bottom: 4px solid #f59e0b; color: #f59e0b; font-weight: bold; }
+        .section-card { background: rgba(31, 41, 55, 0.95); border: 1px solid #4b5563; }
+    </style>
+</head>
+<body class="min-h-screen pb-12 text-gray-200">
+    <div class="max-w-6xl mx-auto p-6">
+
+        <!-- HEADER -->
+        <div class="bg-gradient-to-r from-amber-900 to-yellow-900 p-8 rounded-3xl shadow-2xl mb-10">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-5xl font-bold">DARMIAN</h1>
+                    <p class="text-3xl text-amber-300">"O Besouro"</p>
+                </div>
+                <button onclick="saveSheet()" 
+                        class="bg-amber-600 hover:bg-amber-700 px-8 py-4 rounded-2xl font-bold flex items-center gap-3">
+                    <i class="fas fa-save"></i> SALVAR NOVA VERSÃO
+                </button>
+            </div>
+        </div>
+
+        <!-- NAVEGAÇÃO -->
+        <div class="flex flex-wrap gap-2 border-b border-amber-700 mb-10" id="tabs">
+            <button onclick="showTab(1)" class="tab-active px-6 py-3 rounded-t-xl" id="tab1">1. Principal</button>
+            <button onclick="showTab(2)" class="px-6 py-3 rounded-t-xl hover:bg-amber-900" id="tab2">2. Habilidades</button>
+            <button onclick="showTab(3)" class="px-6 py-3 rounded-t-xl hover:bg-amber-900" id="tab3">3. Lore</button>
+        </div>
+
+        <div id="content">
+
+            <!-- TAB 1 - PÁGINA PRINCIPAL -->
+            <div id="tab-content-1">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="section-card p-8 rounded-3xl">
+                        <h2 class="text-3xl font-bold text-amber-400 mb-6">INFORMAÇÕES BÁSICAS</h2>
+                        <div class="space-y-5">
+                            <div>
+                                <label class="block text-amber-300 text-sm">Nome</label>
+                                <input value="Darmian: O Besouro" class="w-full bg-transparent border-b border-amber-600 text-2xl focus:outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-amber-300 text-sm">Idade</label>
+                                    <input value="27" class="w-full bg-transparent border-b border-amber-600">
+                                </div>
+                                <div>
+                                    <label class="block text-amber-300 text-sm">Nascido em</label>
+                                    <input value="Nação da Terra" class="w-full bg-transparent border-b border-amber-600">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-amber-300 text-sm">Arma</label>
+                                <input value="Manoplas de Vento" class="w-full bg-transparent border-b border-amber-600">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="section-card p-8 rounded-3xl">
+                        <h2 class="text-3xl font-bold text-amber-400 mb-6">ATRIBUTOS</h2>
+                        <div class="grid grid-cols-2 gap-6">
+                            <div class="text-center"><div class="text-4xl font-bold">15</div><div class="text-amber-400">Força</div></div>
+                            <div class="text-center"><div class="text-4xl font-bold">20</div><div class="text-amber-400">Resistência</div></div>
+                            <div class="text-center"><div class="text-4xl font-bold">20</div><div class="text-amber-400">Destreza</div></div>
+                            <div class="text-center"><div class="text-4xl font-bold">15</div><div class="text-amber-400">Inteligência</div></div>
+                            <div class="text-center"><div class="text-4xl font-bold">15</div><div class="text-amber-400">Carisma</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- TAB 2 - HABILIDADES -->
+            <div id="tab-content-2" class="hidden">
+                <div class="section-card p-8 rounded-3xl">
+                    <h2 class="text-3xl font-bold text-amber-400 mb-6">HABILIDADES E DOBRAS</h2>
+                    
+                    <div class="space-y-8">
+                        <div>
+                            <label class="block text-amber-300 font-semibold mb-2">Dobra</label>
+                            <input value="Nenhuma/Ar (simulada)" class="w-full bg-transparent border-b border-amber-600 text-lg p-2">
+                        </div>
+                        <div>
+                            <label class="block text-amber-300 font-semibold mb-2">Proficiência</label>
+                            <input value="Estática" class="w-full bg-transparent border-b border-amber-600 text-lg p-2">
+                        </div>
+                        <div>
+                            <label class="block text-amber-300 font-semibold mb-2">Estilo de Luta</label>
+                            <input value="Terra Básica, Ar Básica" class="w-full bg-transparent border-b border-amber-600 text-lg p-2">
+                        </div>
+                        <div>
+                            <label class="block text-amber-300 font-semibold mb-2">Arma Principal</label>
+                            <input value="Manoplas de Vento" class="w-full bg-transparent border-b border-amber-600 text-lg p-2">
+                        </div>
+                        <div>
+                            <label class="block text-amber-300 font-semibold mb-2">Especialidade</label>
+                            <textarea class="w-full h-32 bg-transparent border border-amber-600 rounded-2xl p-4">Física - Manipulação de energia estática e moléculas do ar através de tecnologia.</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3 - LORE -->
+            <div id="tab-content-3" class="hidden">
+                <div class="section-card p-8 rounded-3xl">
+                    <h2 class="text-3xl font-bold text-amber-400 mb-6">LORE</h2>
+                    
+                    <div class="prose prose-amber max-w-none">
+                        <h3 class="text-amber-300">Contexto do Mundo</h3>
+                        <textarea class="w-full h-64 bg-transparent border border-amber-600 rounded-2xl p-6 text-gray-200">10 anos após o fim da guerra. O Avatar nunca foi libertado. Zuko tornou-se Rei do Fogo após derrotar Azula. O mundo vive em tensão constante entre a Nação da Terra, as Tribos da Água e o Reino do Fogo reformado. Avanços tecnológicos equivalentes à Revolução Industrial começam a surgir.</textarea>
+
+                        <h3 class="text-amber-300 mt-8">História de Darmian</h3>
+                        <textarea class="w-full h-80 bg-transparent border border-amber-600 rounded-2xl p-6 text-gray-200">Darmian é um agente especial leal da Nação da Terra. Conhecido como "O Besouro" por sua tenacidade e precisão em missões. Ele segue ordens com rigor e vive pelos seus princípios de honra e dever.
+
+É o último sobrevivente dos dobradores de energia estática -- capaz de agitar moléculas do ar --, mas desconhece completamente esse poder. Acredita que suas habilidades vêm apenas das Manoplas de Vento, um equipamento tecnológico secreto.
+
+Carrega um pergaminho antigo, presente de despedida de seu pai (um desertor da Nação da Terra), que ele renega e nunca abriu. Darmian ainda não questiona o "correto" que tanto defende... mas isso mudará.</textarea>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function showTab(tab) {
+            document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('tab-active'));
+            document.getElementById(`tab${tab}`).classList.add('tab-active');
+
+            document.querySelectorAll('#content > div').forEach(div => div.classList.add('hidden'));
+            document.getElementById(`tab-content-${tab}`).classList.remove('hidden');
+        }
+
+        function saveSheet() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Darmian_O_Besouro_${new Date().toISOString().slice(0,10)}.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+            alert("✅ Ficha salva como arquivo HTML editável!");
+        }
+
+        window.onload = () => showTab(1);
+    </script>
+</body>
+</html>
+</div> <!-- FIM DO #content -->
+    </div>
+
+    <!-- FLOATING SAVE BUTTON -->
+    <div class="fixed bottom-8 right-8">
+        <button onclick="saveSheet()" 
+                class="bg-amber-600 hover:bg-amber-700 text-white w-16 h-16 rounded-full shadow-2xl flex items-center justify-center text-3xl">
+            💾
+        </button>
+    </div>
+
+    <script>
+        function showTab(tab) {
+            document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('tab-active'));
+            document.getElementById(`tab${tab}`).classList.add('tab-active');
+
+            document.querySelectorAll('#content > div').forEach(div => div.classList.add('hidden'));
+            const activeTab = document.getElementById(`tab-content-${tab}`);
+            if (activeTab) activeTab.classList.remove('hidden');
+        }
+
+        function saveSheet() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Darmian_O_Besouro_${new Date().toISOString().slice(0,10)}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            alert("✅ Ficha salva com sucesso!\nArquivo HTML editável gerado.");
+        }
+
+        // Inicialização
+        window.onload = function() {
+            showTab(1);
+        };
+    </script>
+</body>
+</html>
+</div> <!-- FIM DO #content -->
+    </div>
+
+    <!-- FLOATING CONTROLS -->
+    <div class="fixed bottom-8 right-8 flex flex-col gap-3 z-50">
+        <button onclick="saveSheet()" 
+                class="bg-amber-600 hover:bg-amber-700 text-white w-16 h-16 rounded-full shadow-2xl flex items-center justify-center text-3xl" title="Salvar Nova Versão">
+            💾
+        </button>
+        <button onclick="addNewPage()" 
+                class="bg-gray-700 hover:bg-gray-600 text-white w-16 h-16 rounded-full shadow-2xl flex items-center justify-center text-3xl" title="Adicionar Nova Página">
+            +
+        </button>
+    </div>
+
+    <script>
+        function showTab(tab) {
+            document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('tab-active'));
+            const activeBtn = document.getElementById(`tab${tab}`);
+            if (activeBtn) activeBtn.classList.add('tab-active');
+
+            document.querySelectorAll('#content > div').forEach(div => div.classList.add('hidden'));
+            const activeContent = document.getElementById(`tab-content-${tab}`);
+            if (activeContent) activeContent.classList.remove('hidden');
+        }
+
+        function saveSheet() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Darmian_O_Besouro_${new Date().toISOString().slice(0,10)}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            alert("✅ Ficha salva com sucesso!\nO arquivo continua totalmente editável.");
+        }
+
+        function addNewPage() {
+            const name = prompt("Nome da nova aba/página:", "Nova Habilidade");
+            if (!name) return;
+            
+            alert(`✅ Nova página "${name}" criada!\n(Para adicionar de verdade, edite o HTML manualmente ou me peça para expandir)`);
+        }
+
+        // Inicialização
+        window.onload = function() {
+            showTab(1);
+            console.log("%c✅ Ficha de Darmian carregada com sucesso!", "color: #f59e0b; font-size: 16px;");
+        };
+    </script>
+</body>
+</html>
+</div> <!-- FIM DO #content -->
+    </div>
+
+    <!-- FLOATING CONTROLS -->
+    <div class="fixed bottom-8 right-8 flex flex-col gap-3 z-50">
+        <button onclick="saveSheet()" 
+                class="bg-amber-600 hover:bg-amber-700 text-white w-16 h-16 rounded-full shadow-2xl flex items-center justify-center text-3xl" title="Salvar Nova Versão">
+            💾
+        </button>
+        <button onclick="addNewPage()" 
+                class="bg-gray-700 hover:bg-gray-600 text-white w-16 h-16 rounded-full shadow-2xl flex items-center justify-center text-3xl" title="Nova Página">
+            +
+        </button>
+    </div>
+
+    <script>
+        function showTab(tab) {
+            // Remove active de todas as abas
+            document.querySelectorAll('#tabs button').forEach(b => b.classList.remove('tab-active'));
+            const activeBtn = document.getElementById(`tab${tab}`);
+            if (activeBtn) activeBtn.classList.add('tab-active');
+
+            // Esconde todos os conteúdos
+            document.querySelectorAll('#content > div').forEach(div => div.classList.add('hidden'));
+            
+            // Mostra o conteúdo selecionado
+            const activeContent = document.getElementById(`tab-content-${tab}`);
+            if (activeContent) activeContent.classList.remove('hidden');
+        }
+
+        function saveSheet() {
+            const htmlContent = document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Darmian_O_Besouro_${new Date().toISOString().slice(0,10)}.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            alert("✅ Ficha salva com sucesso!\n\nO arquivo .html gerado continua totalmente editável.");
+        }
+
+        function addNewPage() {
+            const name = prompt("Nome da nova aba:", "Inventário");
+            if (!name) return;
+            alert(`✅ Página "${name}" solicitada!\n\nPara adicionar novas abas permanentes, copie uma aba existente e me avise que eu adiciono.`);
+        }
+
+        // Inicialização
+        window.onload = function() {
+            showTab(1);
+            console.log("%c🌍 Ficha de Darmian: O Besouro - Finalizada com sucesso!", "color: #f59e0b; font-size: 18px; font-weight: bold");
+        };
+    </script>
+</body>
+</html>
