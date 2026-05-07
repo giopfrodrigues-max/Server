@@ -1,7 +1,4 @@
 import { useState, useEffect } from "react";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 import { toast } from "sonner";
 import {
   useGetCharacter,
@@ -15,13 +12,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Slider } from "@/components/ui/slider";
+import { ParchmentCard, DivisoriaRolar, NacaoAr, NacaoAgua, NacaoTerra } from "@/components/ui/parchment-card";
 
 interface Props {
   session: SessionData;
@@ -29,11 +22,11 @@ interface Props {
 }
 
 const ATTRS = [
-  { key: "forca", label: "Força" },
-  { key: "resistencia", label: "Resistência" },
-  { key: "destreza", label: "Destreza" },
-  { key: "inteligencia", label: "Inteligência" },
-  { key: "carisma", label: "Carisma" },
+  { key: "forca",       label: "Força"        },
+  { key: "resistencia", label: "Resistência"   },
+  { key: "destreza",    label: "Destreza"      },
+  { key: "inteligencia",label: "Inteligência"  },
+  { key: "carisma",     label: "Carisma"       },
 ];
 
 const SKILL_TYPES = ["Dobra", "Sub-dobra", "Especialidade", "Técnica", "Passiva"] as const;
@@ -42,20 +35,24 @@ function AttrBar({ value, max = 20 }: { value: number; max?: number }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
     <div className="h-2 rounded-full bg-muted overflow-hidden">
-      <div
-        className="h-full rounded-full bg-primary transition-all"
-        style={{ width: `${pct}%` }}
-      />
+      <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+    </div>
+  );
+}
+
+function AttrBarParchment({ value, max = 20 }: { value: number; max?: number }) {
+  const pct = Math.max(0, Math.min(100, (value / max) * 100));
+  return (
+    <div className="h-2 rounded-full overflow-hidden" style={{ background: "hsl(35,28%,68%)" }}>
+      <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, background: "hsl(28,42%,38%)" }} />
     </div>
   );
 }
 
 export default function MinhaFicha({ session, onSheetUpdate }: Props) {
-  const qc = useQueryClient();
   const isMaster = session.role === "master";
   const charId = session.characterId;
 
-  // Master has no own character — show placeholder
   if (isMaster && !charId) {
     return (
       <div className="flex items-center justify-center h-64">
@@ -82,7 +79,6 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
   const [newSkill, setNewSkill] = useState({ nome: "", tipo: "Dobra" as typeof SKILL_TYPES[number], descricao: "", nivel: "1" });
   const [activeTab, setActiveTab] = useState("principal");
   const [localSheet, setLocalSheet] = useState<Record<string, unknown> | null>(null);
-  const [saving, setSaving] = useState(false);
 
   const { data: character, isLoading } = useGetCharacter(
     session.sessionId,
@@ -104,13 +100,11 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
         onSheetUpdate?.();
       },
       onError: (err: unknown) => {
-        const msg = err instanceof Error ? err.message : "Erro ao salvar";
-        toast.error(msg);
+        toast.error(err instanceof Error ? err.message : "Erro ao salvar");
       },
     },
   });
 
-  // Sync localSheet when character loads
   useEffect(() => {
     if (character?.sheet) {
       setLocalSheet(character.sheet as Record<string, unknown>);
@@ -121,9 +115,9 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
   if (!character || !localSheet || !characterId) return <p className="text-muted-foreground text-sm">Personagem não encontrado.</p>;
 
   const pages = (localSheet.pages ?? []) as Array<{ id: string; title: string; type: string; fields?: Record<string, unknown>; items?: unknown[] }>;
-  const principal = pages.find((p) => p.type === "principal");
+  const principal   = pages.find((p) => p.type === "principal");
   const habilidades = pages.find((p) => p.type === "habilidades");
-  const lore = pages.find((p) => p.type === "lore");
+  const lore        = pages.find((p) => p.type === "lore");
 
   function setField(pageType: string, key: string, value: unknown) {
     setLocalSheet((prev) => {
@@ -170,22 +164,17 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
     });
   }
 
-  async function handleSave() {
-    setSaving(true);
+  function handleSave() {
     updateChar.mutate({
       sessionId: session.sessionId,
       characterId,
-      data: {
-        token: session.token,
-        sheet: localSheet ?? {},
-      },
+      data: { token: session.token, sheet: localSheet ?? {} },
     });
-    setSaving(false);
   }
 
   async function handleGenImage() {
     if (!principal?.fields) return;
-    const nome = String(principal.fields.nome ?? character!.name);
+    const nome = String(principal?.fields?.nome ?? character?.name ?? "");
     setGenLoading(true);
     try {
       const res = await fetch(`/api/generate-image?prompt=${encodeURIComponent(`RPG character portrait, ${nome}, fantasy Avatar style, detailed art`)}&width=400&height=400`);
@@ -209,14 +198,14 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
   }
 
   const principalFields = (principal?.fields ?? {}) as Record<string, unknown>;
-  const loreFields = (lore?.fields ?? {}) as Record<string, unknown>;
-  const skillItems = ((habilidades?.items ?? []) as Array<{ id: string; nome: string; tipo: string; descricao: string; nivel: string }>);
+  const loreFields      = (lore?.fields ?? {}) as Record<string, unknown>;
+  const skillItems      = ((habilidades?.items ?? []) as Array<{ id: string; nome: string; tipo: string; descricao: string; nivel: string }>);
 
   return (
     <div className="max-w-3xl mx-auto">
-      {/* Header da ficha */}
+      {/* ── Cabeçalho da ficha ── */}
       <div className="flex items-start gap-4 mb-6 p-4 bg-card rounded-lg border border-border">
-        <div className="flex-shrink-0">
+        <div className="flex-shrink-0 flex flex-col items-center gap-1">
           {(genImageUrl ?? character.pinImageUrl) ? (
             <img
               src={genImageUrl ?? character.pinImageUrl!}
@@ -233,7 +222,7 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
             </div>
           )}
           <button
-            className="mt-1 w-full text-xs text-primary/70 hover:text-primary underline"
+            className="text-xs text-primary/70 hover:text-primary underline"
             onClick={handleGenImage}
             disabled={genLoading}
             data-testid="button-gen-image"
@@ -241,11 +230,16 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
             {genLoading ? "Gerando..." : "Gerar com IA"}
           </button>
           {genImageUrl && (
-            <button className="w-full text-xs text-accent-foreground hover:text-primary underline" onClick={handleUseAsPin} data-testid="button-use-as-pin">
+            <button
+              className="text-xs text-accent-foreground hover:text-primary underline"
+              onClick={handleUseAsPin}
+              data-testid="button-use-as-pin"
+            >
               Usar como Pin
             </button>
           )}
         </div>
+
         <div className="flex-1 min-w-0">
           <p className="font-rpg text-primary text-xl font-semibold truncate">{character.name}</p>
           <p className="text-muted-foreground text-xs mb-2">{character.playerName}</p>
@@ -261,15 +255,16 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
             ))}
           </div>
         </div>
+
         <div className="flex flex-col gap-2">
           <Button
             size="sm"
             className="bg-primary text-primary-foreground font-rpg text-xs"
             onClick={handleSave}
-            disabled={saving || updateChar.isPending}
+            disabled={updateChar.isPending}
             data-testid="button-save-sheet"
           >
-            {saving || updateChar.isPending ? "Salvando..." : "Salvar"}
+            {updateChar.isPending ? "Salvando..." : "Salvar"}
           </Button>
           <Button
             size="sm"
@@ -283,91 +278,133 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
         </div>
       </div>
 
-      {/* Tabs da ficha */}
+      {/* ── Abas da ficha ── */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList className="bg-muted border border-border mb-4">
-          <TabsTrigger value="principal" className="font-rpg text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Principal</TabsTrigger>
-          <TabsTrigger value="habilidades" className="font-rpg text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Habilidades</TabsTrigger>
-          <TabsTrigger value="lore" className="font-rpg text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Lore</TabsTrigger>
+          <TabsTrigger value="principal"   className="font-rpg text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            Principal
+          </TabsTrigger>
+          <TabsTrigger value="habilidades" className="font-rpg text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            Habilidades
+          </TabsTrigger>
+          <TabsTrigger value="lore"        className="font-rpg text-xs data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+            Lore
+          </TabsTrigger>
         </TabsList>
 
-        {/* Principal */}
+        {/* ── Principal ── */}
         <TabsContent value="principal">
-          <div className="bg-card rounded-lg border border-border p-4 space-y-4 rpg-sheet-print">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <ParchmentCard nacao="ar" className="rpg-sheet-print">
+            {/* Símbolo da Nação do Ar — canto superior direito decorativo */}
+            <div className="flex items-center justify-between mb-4">
+              <p className="parchment-titulo font-rpg text-xs uppercase tracking-widest">Dados do Personagem</p>
+              <NacaoAr className="w-7 h-7 text-amber-900/30" />
+            </div>
+            <DivisoriaRolar className="mb-4" />
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
               <div className="sm:col-span-3">
-                <Label className="text-muted-foreground text-xs">Nome</Label>
-                <Input value={String(principalFields.nome ?? "")} onChange={(e) => setField("principal", "nome", e.target.value)} className="mt-1 bg-background border-input" data-testid="input-char-nome" />
+                <Label className="text-xs">Nome</Label>
+                <Input
+                  value={String(principalFields.nome ?? "")}
+                  onChange={(e) => setField("principal", "nome", e.target.value)}
+                  className="mt-1"
+                  data-testid="input-char-nome"
+                />
               </div>
-              {[{ key: "idade", label: "Idade" }, { key: "nascimento", label: "Nascimento" }, { key: "arma", label: "Arma" }].map((f) => (
+              {[{ key: "idade", label: "Idade" }, { key: "nascimento", label: "Nascimento" }, { key: "arma", label: "Arma Principal" }].map((f) => (
                 <div key={f.key}>
-                  <Label className="text-muted-foreground text-xs">{f.label}</Label>
-                  <Input value={String(principalFields[f.key] ?? "")} onChange={(e) => setField("principal", f.key, e.target.value)} className="mt-1 bg-background border-input" data-testid={`input-char-${f.key}`} />
+                  <Label className="text-xs">{f.label}</Label>
+                  <Input
+                    value={String(principalFields[f.key] ?? "")}
+                    onChange={(e) => setField("principal", f.key, e.target.value)}
+                    className="mt-1"
+                    data-testid={`input-char-${f.key}`}
+                  />
                 </div>
               ))}
             </div>
-            <div className="border-t border-border pt-4">
-              <p className="font-rpg text-xs text-muted-foreground uppercase tracking-wider mb-3">Atributos</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {ATTRS.map((a) => (
-                  <div key={a.key}>
-                    <div className="flex justify-between text-sm mb-1">
-                      <Label className="text-foreground">{a.label}</Label>
-                      <span className="font-code text-primary font-semibold">{Number(principalFields[a.key] ?? 10)}</span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Slider
-                        min={1}
-                        max={20}
-                        step={1}
-                        value={[Number(principalFields[a.key] ?? 10)]}
-                        onValueChange={([v]) => setField("principal", a.key, v)}
-                        className="flex-1"
-                        data-testid={`slider-${a.key}`}
-                      />
-                      <Input
-                        type="number"
-                        min={1}
-                        max={20}
-                        value={Number(principalFields[a.key] ?? 10)}
-                        onChange={(e) => setField("principal", a.key, Number(e.target.value))}
-                        className="w-14 text-center bg-background border-input font-code"
-                        data-testid={`input-${a.key}`}
-                      />
-                    </div>
+
+            <DivisoriaRolar className="mb-4" />
+            <p className="parchment-titulo font-rpg text-xs uppercase tracking-widest mb-3">Atributos</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {ATTRS.map((a) => (
+                <div key={a.key}>
+                  <div className="flex justify-between text-sm mb-1">
+                    <Label>{a.label}</Label>
+                    <span className="font-code font-semibold" style={{ color: "hsl(28,42%,35%)" }}>
+                      {Number(principalFields[a.key] ?? 10)}
+                    </span>
                   </div>
-                ))}
-              </div>
+                  <div className="flex items-center gap-3">
+                    <Slider
+                      min={1} max={20} step={1}
+                      value={[Number(principalFields[a.key] ?? 10)]}
+                      onValueChange={([v]) => setField("principal", a.key, v)}
+                      className="flex-1"
+                      data-testid={`slider-${a.key}`}
+                    />
+                    <Input
+                      type="number" min={1} max={20}
+                      value={Number(principalFields[a.key] ?? 10)}
+                      onChange={(e) => setField("principal", a.key, Number(e.target.value))}
+                      className="w-14 text-center font-code"
+                      data-testid={`input-${a.key}`}
+                    />
+                  </div>
+                  <AttrBarParchment value={Number(principalFields[a.key] ?? 10)} />
+                </div>
+              ))}
             </div>
-          </div>
+          </ParchmentCard>
         </TabsContent>
 
-        {/* Habilidades */}
+        {/* ── Habilidades ── */}
         <TabsContent value="habilidades">
-          <div className="bg-card rounded-lg border border-border p-4">
-            <div className="flex items-center justify-between mb-4">
-              <p className="font-rpg text-sm text-muted-foreground uppercase tracking-wider">Habilidades</p>
-              <Button size="sm" className="bg-primary text-primary-foreground text-xs font-rpg" onClick={() => setShowAddSkill(true)} data-testid="button-add-skill">
+          <ParchmentCard nacao="terra">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <p className="parchment-titulo font-rpg text-xs uppercase tracking-widest">Habilidades</p>
+                <NacaoTerra className="w-6 h-6 text-amber-900/30" />
+              </div>
+              <button
+                className="parchment-btn-primary font-rpg text-xs"
+                onClick={() => setShowAddSkill(true)}
+                data-testid="button-add-skill"
+              >
                 + Adicionar
-              </Button>
+              </button>
             </div>
+            <DivisoriaRolar className="mb-4" />
+
             <div className="space-y-2">
-              {skillItems.length === 0 && <p className="text-muted-foreground text-sm text-center py-6">Nenhuma habilidade adicionada</p>}
+              {skillItems.length === 0 && (
+                <p className="text-center py-8 text-sm" style={{ color: "hsl(30,18%,42%)" }}>
+                  Nenhuma habilidade adicionada ainda
+                </p>
+              )}
               {skillItems.map((s) => (
-                <div key={s.id} className="p-3 rounded border border-border bg-background/50 flex gap-3" data-testid={`card-skill-${s.id}`}>
+                <div key={s.id} className="p-3 rounded border flex gap-3" style={{ background: "hsl(40,25%,90%)", borderColor: "hsl(35,28%,58%)" }} data-testid={`card-skill-${s.id}`}>
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className="font-semibold text-foreground text-sm">{s.nome}</span>
-                      <span className="text-xs bg-primary/15 text-primary px-1.5 py-0.5 rounded">{s.tipo}</span>
-                      <span className="text-xs text-muted-foreground">Nível {s.nivel}</span>
+                    <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                      <span className="font-semibold text-sm" style={{ color: "hsl(28,22%,16%)" }}>{s.nome}</span>
+                      <span className="parchment-badge">{s.tipo}</span>
+                      <span className="text-xs" style={{ color: "hsl(30,18%,40%)" }}>Nível {s.nivel}</span>
                     </div>
-                    {s.descricao && <p className="text-muted-foreground text-xs">{s.descricao}</p>}
+                    {s.descricao && <p className="text-xs" style={{ color: "hsl(30,15%,38%)" }}>{s.descricao}</p>}
                   </div>
-                  <button className="text-destructive text-xs hover:text-destructive/80 shrink-0" onClick={() => removeSkill(s.id)} data-testid={`button-remove-skill-${s.id}`}>Remover</button>
+                  <button
+                    className="parchment-destructive text-xs shrink-0 self-start mt-0.5"
+                    onClick={() => removeSkill(s.id)}
+                    data-testid={`button-remove-skill-${s.id}`}
+                  >
+                    Remover
+                  </button>
                 </div>
               ))}
             </div>
-          </div>
+          </ParchmentCard>
 
           <Dialog open={showAddSkill} onOpenChange={setShowAddSkill}>
             <DialogContent className="bg-card border-border max-w-md">
@@ -407,32 +444,41 @@ function CharSheet({ session, characterId, onSheetUpdate }: { session: SessionDa
           </Dialog>
         </TabsContent>
 
-        {/* Lore */}
+        {/* ── Lore ── */}
         <TabsContent value="lore">
-          <div className="bg-card rounded-lg border border-border p-4 space-y-4">
-            <div>
-              <Label className="text-foreground text-sm">Contexto de Mundo</Label>
-              <Textarea
-                value={String(loreFields.contextoDeMundo ?? "")}
-                onChange={(e) => setField("lore", "contextoDeMundo", e.target.value)}
-                placeholder="O mundo em que seu personagem vive..."
-                className="mt-1 bg-background border-input resize-none"
-                rows={5}
-                data-testid="input-lore-context"
-              />
+          <ParchmentCard nacao="agua">
+            <div className="flex items-center justify-between mb-2">
+              <p className="parchment-titulo font-rpg text-xs uppercase tracking-widest">Lore do Personagem</p>
+              <NacaoAgua className="w-7 h-7 text-amber-900/30" />
             </div>
-            <div>
-              <Label className="text-foreground text-sm">História do Personagem</Label>
-              <Textarea
-                value={String(loreFields.historia ?? "")}
-                onChange={(e) => setField("lore", "historia", e.target.value)}
-                placeholder="A história de vida do seu personagem..."
-                className="mt-1 bg-background border-input resize-none"
-                rows={7}
-                data-testid="input-lore-history"
-              />
+            <DivisoriaRolar className="mb-4" />
+
+            <div className="space-y-5">
+              <div>
+                <Label className="text-sm font-rpg">Contexto de Mundo</Label>
+                <Textarea
+                  value={String(loreFields.contextoDeMundo ?? "")}
+                  onChange={(e) => setField("lore", "contextoDeMundo", e.target.value)}
+                  placeholder="O mundo em que seu personagem vive..."
+                  className="mt-2 resize-none"
+                  rows={5}
+                  data-testid="input-lore-context"
+                />
+              </div>
+              <DivisoriaRolar />
+              <div>
+                <Label className="text-sm font-rpg">História do Personagem</Label>
+                <Textarea
+                  value={String(loreFields.historia ?? "")}
+                  onChange={(e) => setField("lore", "historia", e.target.value)}
+                  placeholder="A história de vida do seu personagem..."
+                  className="mt-2 resize-none"
+                  rows={8}
+                  data-testid="input-lore-history"
+                />
+              </div>
             </div>
-          </div>
+          </ParchmentCard>
         </TabsContent>
       </Tabs>
     </div>

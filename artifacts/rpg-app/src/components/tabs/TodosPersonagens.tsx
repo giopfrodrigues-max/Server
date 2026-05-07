@@ -10,14 +10,13 @@ import type { SessionData } from "@/lib/session";
 import type { Character } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Slider } from "@/components/ui/slider";
 
 const ATTRS = [
-  { key: "forca", label: "Força" },
-  { key: "resistencia", label: "Resistência" },
-  { key: "destreza", label: "Destreza" },
-  { key: "inteligencia", label: "Inteligência" },
-  { key: "carisma", label: "Carisma" },
+  { key: "forca",        label: "Força"       },
+  { key: "resistencia",  label: "Resistência" },
+  { key: "destreza",     label: "Destreza"    },
+  { key: "inteligencia", label: "Inteligência"},
+  { key: "carisma",      label: "Carisma"     },
 ];
 
 interface Props { session: SessionData; }
@@ -25,6 +24,7 @@ interface Props { session: SessionData; }
 export default function TodosPersonagens({ session }: Props) {
   const qc = useQueryClient();
   const [selectedChar, setSelectedChar] = useState<Character | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
 
   const { data: characters = [], isLoading } = useListCharacters(
     session.sessionId,
@@ -38,15 +38,16 @@ export default function TodosPersonagens({ session }: Props) {
         toast.success("Personagem removido");
         qc.invalidateQueries({ queryKey: getListCharactersQueryKey(session.sessionId, { token: session.token }) });
         setSelectedChar(null);
+        setConfirmDeleteId(null);
       },
       onError: (err: unknown) => {
         toast.error(err instanceof Error ? err.message : "Erro ao remover personagem");
+        setConfirmDeleteId(null);
       },
     },
   });
 
-  function handleDelete(char: Character) {
-    if (!confirm(`Remover personagem "${char.name}"? Esta ação não pode ser desfeita.`)) return;
+  function handleConfirmDelete(char: Character) {
     deleteChar.mutate({
       sessionId: session.sessionId,
       characterId: char.id,
@@ -76,6 +77,7 @@ export default function TodosPersonagens({ session }: Props) {
           const pages = (sheet.pages ?? []) as Array<{ type: string; fields?: Record<string, unknown> }>;
           const principal = pages.find((p) => p.type === "principal");
           const fields = (principal?.fields ?? {}) as Record<string, unknown>;
+          const pendingDelete = confirmDeleteId === char.id;
 
           return (
             <div key={char.id} className="bg-card border border-border rounded-lg p-4 flex flex-col gap-3" data-testid={`card-char-${char.id}`}>
@@ -115,25 +117,41 @@ export default function TodosPersonagens({ session }: Props) {
               </div>
 
               <div className="flex gap-2 mt-auto">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="flex-1 border-border text-xs"
-                  onClick={() => setSelectedChar(char)}
-                  data-testid={`button-view-char-${char.id}`}
-                >
+                <Button size="sm" variant="outline" className="flex-1 border-border text-xs"
+                  onClick={() => setSelectedChar(char)} data-testid={`button-view-char-${char.id}`}>
                   Ver Ficha
                 </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="border-destructive/50 text-destructive hover:bg-destructive/10 text-xs"
-                  onClick={() => handleDelete(char)}
-                  disabled={deleteChar.isPending}
-                  data-testid={`button-delete-char-${char.id}`}
-                >
-                  Remover
-                </Button>
+
+                {pendingDelete ? (
+                  <div className="flex gap-1 items-center bg-destructive/10 border border-destructive/40 rounded px-2 py-1">
+                    <span className="text-destructive text-xs">Remover?</span>
+                    <button
+                      className="text-destructive text-xs font-bold hover:text-destructive/80 px-1"
+                      onClick={() => handleConfirmDelete(char)}
+                      disabled={deleteChar.isPending}
+                      data-testid={`button-confirm-delete-char-${char.id}`}
+                    >
+                      Sim
+                    </button>
+                    <span className="text-muted-foreground text-xs">|</span>
+                    <button
+                      className="text-muted-foreground text-xs hover:text-foreground px-1"
+                      onClick={() => setConfirmDeleteId(null)}
+                      data-testid={`button-cancel-delete-char-${char.id}`}
+                    >
+                      Não
+                    </button>
+                  </div>
+                ) : (
+                  <Button size="sm" variant="outline"
+                    className="border-destructive/50 text-destructive hover:bg-destructive/10 text-xs"
+                    onClick={() => setConfirmDeleteId(char.id)}
+                    disabled={deleteChar.isPending}
+                    data-testid={`button-delete-char-${char.id}`}
+                  >
+                    Remover
+                  </Button>
+                )}
               </div>
             </div>
           );
@@ -147,10 +165,8 @@ export default function TodosPersonagens({ session }: Props) {
             <>
               <DialogHeader>
                 <DialogTitle className="font-rpg text-primary flex items-center gap-3">
-                  <div
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"
-                    style={{ background: selectedChar.pinColor ?? "#2563eb" }}
-                  >
+                  <div className="w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm"
+                    style={{ background: selectedChar.pinColor ?? "#2563eb" }}>
                     {selectedChar.name.charAt(0)}
                   </div>
                   {selectedChar.name}
@@ -161,23 +177,26 @@ export default function TodosPersonagens({ session }: Props) {
                 {(() => {
                   const sheet = selectedChar.sheet as Record<string, unknown>;
                   const pages = (sheet.pages ?? []) as Array<{ type: string; title: string; fields?: Record<string, unknown>; items?: unknown[] }>;
-                  const principal = pages.find((p) => p.type === "principal");
+                  const principal   = pages.find((p) => p.type === "principal");
                   const habilidades = pages.find((p) => p.type === "habilidades");
-                  const lore = pages.find((p) => p.type === "lore");
-                  const fields = (principal?.fields ?? {}) as Record<string, unknown>;
-                  const skills = ((habilidades?.items ?? []) as Array<{ id: string; nome: string; tipo: string; nivel: string }>);
-                  const loreFields = (lore?.fields ?? {}) as Record<string, unknown>;
+                  const lore        = pages.find((p) => p.type === "lore");
+                  const fields      = (principal?.fields ?? {}) as Record<string, unknown>;
+                  const skills      = ((habilidades?.items ?? []) as Array<{ id: string; nome: string; tipo: string; nivel: string }>);
+                  const loreFields  = (lore?.fields ?? {}) as Record<string, unknown>;
 
                   return (
                     <>
                       <div className="grid grid-cols-3 gap-2 text-sm">
-                        {[{ k: "idade", l: "Idade" }, { k: "nascimento", l: "Nascimento" }, { k: "arma", l: "Arma" }].map((f) => fields[f.k] ? (
-                          <div key={f.k} className="bg-background/50 rounded p-2">
-                            <p className="text-muted-foreground text-xs">{f.l}</p>
-                            <p className="text-foreground">{String(fields[f.k])}</p>
-                          </div>
-                        ) : null)}
+                        {[{ k: "idade", l: "Idade" }, { k: "nascimento", l: "Nascimento" }, { k: "arma", l: "Arma" }].map((f) =>
+                          fields[f.k] ? (
+                            <div key={f.k} className="bg-background/50 rounded p-2">
+                              <p className="text-muted-foreground text-xs">{f.l}</p>
+                              <p className="text-foreground">{String(fields[f.k])}</p>
+                            </div>
+                          ) : null
+                        )}
                       </div>
+
                       <div>
                         <p className="font-rpg text-xs text-muted-foreground uppercase tracking-wider mb-2">Atributos</p>
                         <div className="grid grid-cols-2 gap-2">
@@ -195,6 +214,7 @@ export default function TodosPersonagens({ session }: Props) {
                           })}
                         </div>
                       </div>
+
                       {skills.length > 0 && (
                         <div>
                           <p className="font-rpg text-xs text-muted-foreground uppercase tracking-wider mb-2">Habilidades</p>
@@ -207,6 +227,7 @@ export default function TodosPersonagens({ session }: Props) {
                           </div>
                         </div>
                       )}
+
                       {loreFields.historia && (
                         <div>
                           <p className="font-rpg text-xs text-muted-foreground uppercase tracking-wider mb-2">História</p>

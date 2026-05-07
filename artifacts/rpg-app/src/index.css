@@ -428,4 +428,124 @@
     body { background: white !important; color: black !important; font-size: 12pt; }
     .rpg-sheet-print { page-break-inside: avoid; }
   }
+
+  /* ─── Pergaminho — Avatar: A Lenda de Aang ─── */
+  .parchment-card {
+    background-color: hsl(40, 30%, 86%);
+    background-image:
+      radial-gradient(ellipse 70% 50% at 12% 12%, hsl(42, 38%, 82% / 0.65) 0%, transparent 55%),
+      radial-gradient(ellipse 55% 75% at 88% 88%, hsl(36, 28%, 78% / 0.5) 0%, transparent 60%),
+      radial-gradient(ellipse 85% 40% at 50% 105%, hsl(35, 32%, 74% / 0.45) 0%, transparent 50%),
+      repeating-linear-gradient(
+        92deg,
+        transparent,
+        transparent 3px,
+        hsl(38, 22%, 80% / 0.12) 3px,
+        hsl(38, 22%, 80% / 0.12) 4px
+      );
+    border: 1px solid hsl(35, 36%, 60%);
+    box-shadow:
+      0 3px 14px hsl(30, 28%, 14% / 0.28),
+      inset 0 0 50px hsl(38, 28%, 68% / 0.18),
+      inset 0 0 0 1px hsl(42, 32%, 76% / 0.25);
+    color: hsl(28, 22%, 17%);
+  }
+
+  .parchment-titulo {
+    color: hsl(25, 35%, 20%);
+    letter-spacing: 0.12em;
+  }
+
+  /* Inputs dentro do pergaminho — estilo "linha de escrita" */
+  .parchment-card input[type="text"],
+  .parchment-card input[type="number"],
+  .parchment-card input:not([type="password"]):not([type="file"]):not([type="checkbox"]):not([type="range"]) {
+    background: transparent !important;
+    border: none !important;
+    border-bottom: 1px solid hsl(35, 30%, 50%) !important;
+    border-radius: 0 !important;
+    color: hsl(28, 22%, 14%) !important;
+    padding-left: 2px !important;
+    padding-right: 2px !important;
+    box-shadow: none !important;
+  }
+  .parchment-card input:focus {
+    outline: none !important;
+    border-bottom-color: hsl(28, 45%, 30%) !important;
+  }
+  .parchment-card input::placeholder {
+    color: hsl(35, 18%, 52%) !important;
+  }
+  .parchment-card textarea {
+    background: hsl(40, 25%, 90%) !important;
+    border: 1px solid hsl(35, 28%, 56%) !important;
+    border-radius: 4px !important;
+    color: hsl(28, 22%, 14%) !important;
+  }
+  .parchment-card textarea::placeholder {
+    color: hsl(35, 18%, 52%) !important;
+  }
+  .parchment-card label,
+  .parchment-label {
+    color: hsl(30, 18%, 34%) !important;
+  }
+  /* Slider dentro do pergaminho */
+  .parchment-card [role="slider"] {
+    background: hsl(28, 45%, 35%) !important;
+    border-color: hsl(28, 35%, 28%) !important;
+  }
+  .parchment-card [data-slot="slider-track"] {
+    background: hsl(35, 28%, 68%) !important;
+  }
+  .parchment-card [data-slot="slider-range"] {
+    background: hsl(28, 42%, 38%) !important;
+  }
+  /* Badge dentro do pergaminho */
+  .parchment-badge {
+    background: hsl(38, 30%, 76%);
+    border: 1px solid hsl(35, 30%, 54%);
+    color: hsl(28, 25%, 20%);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 0.68rem;
+  }
+  /* select nativo dentro do pergaminho */
+  .parchment-card select {
+    background: hsl(40, 25%, 90%) !important;
+    border: 1px solid hsl(35, 28%, 56%) !important;
+    color: hsl(28, 22%, 14%) !important;
+  }
+  /* Botão outline dentro do pergaminho */
+  .parchment-btn {
+    background: hsl(38, 28%, 78%);
+    border: 1px solid hsl(35, 32%, 52%);
+    color: hsl(28, 25%, 18%);
+    border-radius: 4px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .parchment-btn:hover {
+    background: hsl(38, 28%, 72%);
+  }
+  .parchment-btn-primary {
+    background: hsl(28, 42%, 35%);
+    border: 1px solid hsl(28, 38%, 28%);
+    color: hsl(40, 38%, 90%);
+    border-radius: 4px;
+    padding: 4px 14px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .parchment-btn-primary:hover {
+    background: hsl(28, 42%, 30%);
+  }
+  .parchment-destructive {
+    color: hsl(0, 52%, 36%) !important;
+  }
+  .parchment-destructive:hover {
+    color: hsl(0, 55%, 28%) !important;
+  }
 }

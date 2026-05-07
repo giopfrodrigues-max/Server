@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,7 +26,7 @@ const PIN_COLORS = [
   { label: "Ciano", value: "#0891b2" }, { label: "Amarelo", value: "#ca8a04" },
 ];
 
-// ─── Schemas ────────────────────────────────────────────────────────────────
+// ─── Schemas ─────────────────────────────────────────────────────────────────
 const createSessionSchema = z.object({
   name: z.string().min(2, "Mínimo de 2 caracteres"),
   masterName: z.string().min(2, "Mínimo de 2 caracteres"),
@@ -35,7 +35,7 @@ const createSessionSchema = z.object({
 
 const joinSchema = z.object({
   code: z.string().length(8, "O código tem exatamente 8 caracteres"),
-  playerName: z.string().min(2, "Seu nome deve ter pelo menos 2 caracteres"),
+  playerName: z.string().min(2, "Seu nome deve ter pelo menos 2 caracteres").optional(),
   password: z.string().optional(),
 });
 
@@ -49,7 +49,7 @@ type CreateSessionForm = z.infer<typeof createSessionSchema>;
 type JoinForm = z.infer<typeof joinSchema>;
 type NewCharForm = z.infer<typeof newCharSchema>;
 
-// ─── Component ──────────────────────────────────────────────────────────────
+// ─── Component ───────────────────────────────────────────────────────────────
 export default function Home() {
   const [, setLocation] = useLocation();
   const qc = useQueryClient();
@@ -60,6 +60,11 @@ export default function Home() {
   const [showCharSelect, setShowCharSelect] = useState(false);
   const [showNewChar, setShowNewChar] = useState(false);
 
+  // Join-as-master flow
+  const [joinAsMaster, setJoinAsMaster] = useState(false);
+  const [masterTokenInput, setMasterTokenInput] = useState("");
+  const [masterTokenError, setMasterTokenError] = useState("");
+
   const [joinedSessionId, setJoinedSessionId] = useState<number>(0);
   const [joinedSessionName, setJoinedSessionName] = useState("");
   const [joinedSessionCode, setJoinedSessionCode] = useState("");
@@ -69,11 +74,14 @@ export default function Home() {
   const [charPins, setCharPins] = useState<Record<number, string>>({});
   const [pinErrors, setPinErrors] = useState<Record<number, string>>({});
 
+  // Ref to hold the char PIN at mutation time (avoids stale closure)
+  const charPinRef = useRef("");
+
   useEffect(() => {
     setExistingSession(loadSession());
   }, []);
 
-  // ─── Mutations ─────────────────────────────────────────────────────────────
+  // ─── Mutations ───────────────────────────────────────────────────────────────
   const createSessionMut = useCreateSession({
     mutation: {
       onSuccess: (session) => {
@@ -103,9 +111,11 @@ export default function Home() {
   const createCharMut = useCreateCharacter({
     mutation: {
       onSuccess: (character) => {
+        // Use charPinRef (the PIN typed during creation) as the session token,
+        // NOT joinedPlayerToken — they are different and must match character.playerToken
         saveSession({
           role: "player", sessionId: joinedSessionId, sessionName: joinedSessionName,
-          sessionCode: joinedSessionCode, token: joinedPlayerToken,
+          sessionCode: joinedSessionCode, token: charPinRef.current,
           characterId: character.id, characterName: character.name, playerName: joinedPlayerName,
         });
         setShowCharSelect(false);
@@ -116,7 +126,7 @@ export default function Home() {
     },
   });
 
-  // ─── Forms ─────────────────────────────────────────────────────────────────
+  // ─── Forms ───────────────────────────────────────────────────────────────────
   const createForm = useForm<CreateSessionForm>({
     resolver: zodResolver(createSessionSchema),
     defaultValues: { name: "", masterName: "", masterPassword: "" },
@@ -132,29 +142,67 @@ export default function Home() {
     defaultValues: { name: "", token: "", pinColor: "#2563eb" },
   });
 
-  // ─── Handlers ──────────────────────────────────────────────────────────────
+  // ─── Handlers ────────────────────────────────────────────────────────────────
   function handleCreateSession(data: CreateSessionForm) {
     createSessionMut.mutate({
-      data: { name: data.name, masterName: data.masterName, masterPassword: data.masterPassword || null },
+      data: {
+        name: data.name,
+        masterName: data.masterName,
+        masterPassword: data.masterPassword || null,
+      },
     });
   }
 
   async function handleJoin(data: JoinForm) {
     const code = data.code.toUpperCase();
+    setMasterTokenError("");
+
     try {
       const res = await fetch(`/api/sessions/${code}`);
       if (!res.ok) { toast.error("Campanha não encontrada. Verifique o código."); return; }
-      const session = await res.json();
+      const session = await res.json() as { id: number; name: string; code: string; hasPassword: boolean };
+
+      if (joinAsMaster) {
+        // Master login — validate token by attempting a master-only request
+        const tok = masterTokenInput.trim();
+        if (!tok) { setMasterTokenError("Informe o token de mestre"); return; }
+
+        // Quick server-side validation: list characters with the token —
+        // the server returns full data (including playerTokens) only for master
+        const check = await fetch(`/api/sessions/${session.id}/characters?token=${encodeURIComponent(tok)}`);
+        if (!check.ok) {
+          setMasterTokenError("Token de mestre inválido para esta campanha");
+          return;
+        }
+
+        saveSession({
+          role: "master",
+          sessionId: session.id,
+          sessionName: session.name,
+          sessionCode: code,
+          token: tok,
+        });
+        setShowJoin(false);
+        setLocation(`/sessao/${session.id}`);
+        return;
+      }
+
+      // Player flow
+      if (!data.playerName?.trim() || data.playerName.trim().length < 2) {
+        joinForm.setError("playerName", { message: "Seu nome deve ter pelo menos 2 caracteres" });
+        return;
+      }
       if (session.hasPassword && !data.password?.trim()) {
         joinForm.setError("password", { message: "Esta campanha exige senha" });
         return;
       }
+
       setJoinedSessionName(session.name);
       setJoinedSessionCode(code);
-      setJoinedPlayerName(data.playerName);
+      setJoinedPlayerName(data.playerName.trim());
       joinSessionMut.mutate({
         sessionId: session.id,
-        data: { playerName: data.playerName, password: data.password || null },
+        data: { playerName: data.playerName.trim(), password: data.password || null },
       });
     } catch {
       toast.error("Erro ao conectar. Tente novamente.");
@@ -162,10 +210,13 @@ export default function Home() {
   }
 
   function handleCreateChar(data: NewCharForm) {
+    // Store PIN in ref BEFORE firing the mutation so onSuccess can read it
+    charPinRef.current = data.token;
+
     createCharMut.mutate({
       sessionId: joinedSessionId,
       data: {
-        token: data.token,
+        token: data.token,          // stored as character.playerToken in DB
         playerName: joinedPlayerName,
         name: data.name,
         pinColor: data.pinColor,
@@ -246,7 +297,7 @@ export default function Home() {
         <Button className="w-full h-12 bg-primary text-primary-foreground hover:bg-primary/90 font-rpg text-base tracking-wide" onClick={() => setShowCreate(true)} data-testid="button-create-campaign">
           Criar Campanha
         </Button>
-        <Button variant="outline" className="w-full h-12 border-border text-foreground hover:border-primary/50 font-rpg text-base tracking-wide" onClick={() => setShowJoin(true)} data-testid="button-join-campaign">
+        <Button variant="outline" className="w-full h-12 border-border text-foreground hover:border-primary/50 font-rpg text-base tracking-wide" onClick={() => { setShowJoin(true); setJoinAsMaster(false); setMasterTokenInput(""); setMasterTokenError(""); }} data-testid="button-join-campaign">
           Entrar em Campanha
         </Button>
       </div>
@@ -280,11 +331,30 @@ export default function Home() {
       </Dialog>
 
       {/* ─── Modal: Entrar em Campanha ─── */}
-      <Dialog open={showJoin} onOpenChange={setShowJoin}>
+      <Dialog open={showJoin} onOpenChange={(open) => { setShowJoin(open); if (!open) { setJoinAsMaster(false); setMasterTokenInput(""); setMasterTokenError(""); }}}>
         <DialogContent className="bg-card border-border max-w-md">
           <DialogHeader>
             <DialogTitle className="font-rpg text-primary text-xl">Entrar na Campanha</DialogTitle>
           </DialogHeader>
+
+          {/* Modo: Jogador / Mestre */}
+          <div className="flex gap-1 p-1 bg-muted rounded-lg mt-1">
+            <button
+              className={`flex-1 py-1.5 rounded text-sm font-rpg transition-colors ${!joinAsMaster ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={() => { setJoinAsMaster(false); setMasterTokenError(""); }}
+              data-testid="tab-join-player"
+            >
+              Jogador
+            </button>
+            <button
+              className={`flex-1 py-1.5 rounded text-sm font-rpg transition-colors ${joinAsMaster ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+              onClick={() => { setJoinAsMaster(true); setMasterTokenError(""); }}
+              data-testid="tab-join-master"
+            >
+              Mestre
+            </button>
+          </div>
+
           <form onSubmit={joinForm.handleSubmit(handleJoin)} className="space-y-4 mt-2">
             <div>
               <Label className="text-foreground">Código da Campanha</Label>
@@ -298,18 +368,40 @@ export default function Home() {
               />
               {joinForm.formState.errors.code && <p className="text-destructive text-xs mt-1">{joinForm.formState.errors.code.message}</p>}
             </div>
-            <div>
-              <Label className="text-foreground">Seu Nome</Label>
-              <Input {...joinForm.register("playerName")} placeholder="João" className="mt-1 bg-background border-input text-foreground" data-testid="input-player-name" />
-              {joinForm.formState.errors.playerName && <p className="text-destructive text-xs mt-1">{joinForm.formState.errors.playerName.message}</p>}
-            </div>
-            <div>
-              <Label className="text-foreground">Senha da Campanha <span className="text-muted-foreground text-xs">(se exigida)</span></Label>
-              <Input {...joinForm.register("password")} type="password" placeholder="Deixe vazio se não houver" className="mt-1 bg-background border-input text-foreground" data-testid="input-join-password" />
-              {joinForm.formState.errors.password && <p className="text-destructive text-xs mt-1">{joinForm.formState.errors.password.message}</p>}
-            </div>
+
+            {joinAsMaster ? (
+              /* ── Modo Mestre ── */
+              <div>
+                <Label className="text-foreground">Token de Mestre</Label>
+                <p className="text-muted-foreground text-xs mb-1">O token foi exibido ao criar a campanha. Guarde-o com segurança.</p>
+                <Input
+                  type="password"
+                  value={masterTokenInput}
+                  onChange={(e) => { setMasterTokenInput(e.target.value); setMasterTokenError(""); }}
+                  placeholder="Token gerado na criação da campanha"
+                  className="mt-1 bg-background border-input text-foreground font-code"
+                  data-testid="input-master-token"
+                />
+                {masterTokenError && <p className="text-destructive text-xs mt-1">{masterTokenError}</p>}
+              </div>
+            ) : (
+              /* ── Modo Jogador ── */
+              <>
+                <div>
+                  <Label className="text-foreground">Seu Nome</Label>
+                  <Input {...joinForm.register("playerName")} placeholder="João" className="mt-1 bg-background border-input text-foreground" data-testid="input-player-name" />
+                  {joinForm.formState.errors.playerName && <p className="text-destructive text-xs mt-1">{joinForm.formState.errors.playerName.message}</p>}
+                </div>
+                <div>
+                  <Label className="text-foreground">Senha da Campanha <span className="text-muted-foreground text-xs">(se exigida)</span></Label>
+                  <Input {...joinForm.register("password")} type="password" placeholder="Deixe vazio se não houver" className="mt-1 bg-background border-input text-foreground" data-testid="input-join-password" />
+                  {joinForm.formState.errors.password && <p className="text-destructive text-xs mt-1">{joinForm.formState.errors.password.message}</p>}
+                </div>
+              </>
+            )}
+
             <Button type="submit" className="w-full bg-primary text-primary-foreground font-rpg" disabled={joinSessionMut.isPending} data-testid="button-submit-join">
-              {joinSessionMut.isPending ? "Verificando..." : "Entrar"}
+              {joinSessionMut.isPending ? "Verificando..." : joinAsMaster ? "Entrar como Mestre" : "Entrar como Jogador"}
             </Button>
           </form>
         </DialogContent>
@@ -340,9 +432,7 @@ export default function Home() {
                 </div>
                 <div className="flex gap-2 items-center">
                   <Input
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={6}
+                    type="password" inputMode="numeric" maxLength={6}
                     placeholder="Senha (6 dígitos)"
                     value={charPins[char.id] ?? ""}
                     onChange={(e) => {
@@ -376,10 +466,9 @@ export default function Home() {
                   {newCharForm.formState.errors.name && <p className="text-destructive text-xs mt-1">{newCharForm.formState.errors.name.message}</p>}
                 </div>
                 <div>
-                  <Label className="text-foreground text-xs">Senha do Personagem <span className="text-muted-foreground">(6 dígitos numéricos)</span></Label>
+                  <Label className="text-foreground text-xs">Senha do Personagem <span className="text-muted-foreground">(6 dígitos — guarde bem!)</span></Label>
                   <Input
-                    inputMode="numeric"
-                    maxLength={6}
+                    inputMode="numeric" maxLength={6}
                     placeholder="······"
                     className="mt-1 bg-background border-input text-foreground font-code tracking-widest text-center"
                     value={newCharForm.watch("token")}

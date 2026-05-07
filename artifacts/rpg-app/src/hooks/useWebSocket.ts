@@ -23,6 +23,8 @@ interface UseWebSocketOptions {
   token: string;
   characterId?: number;
   onDiceRolled?: (event: DiceRollEvent) => void;
+  onConnect?: () => void;
+  onDisconnect?: () => void;
 }
 
 export function useWebSocket({
@@ -31,10 +33,19 @@ export function useWebSocket({
   token,
   characterId,
   onDiceRolled,
+  onConnect,
+  onDisconnect,
 }: UseWebSocketOptions) {
   const wsRef = useRef<WebSocket | null>(null);
   const qc = useQueryClient();
   const reconnectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onConnectRef = useRef(onConnect);
+  const onDisconnectRef = useRef(onDisconnect);
+  const onDiceRolledRef = useRef(onDiceRolled);
+
+  useEffect(() => { onConnectRef.current = onConnect; }, [onConnect]);
+  useEffect(() => { onDisconnectRef.current = onDisconnect; }, [onDisconnect]);
+  useEffect(() => { onDiceRolledRef.current = onDiceRolled; }, [onDiceRolled]);
 
   const send = useCallback((msg: WSMessage) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -49,6 +60,7 @@ export function useWebSocket({
 
     ws.onopen = () => {
       ws.send(JSON.stringify({ type: "join", sessionId, role, characterId }));
+      onConnectRef.current?.();
     };
 
     ws.onmessage = (evt) => {
@@ -68,22 +80,23 @@ export function useWebSocket({
             qc.invalidateQueries({ queryKey: getListNpcsQueryKey(sessionId, { token }) });
             break;
           case "dice-rolled":
-            onDiceRolled?.(msg as unknown as DiceRollEvent);
+            onDiceRolledRef.current?.(msg as unknown as DiceRollEvent);
             break;
         }
       } catch {
-        // ignore
+        // ignore malformed messages
       }
     };
 
     ws.onclose = () => {
+      onDisconnectRef.current?.();
       reconnectRef.current = setTimeout(connect, 3000);
     };
 
     ws.onerror = () => {
       ws.close();
     };
-  }, [sessionId, role, token, characterId, qc, onDiceRolled]);
+  }, [sessionId, role, token, characterId, qc]);
 
   useEffect(() => {
     connect();

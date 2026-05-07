@@ -60,6 +60,9 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
   const [form, setForm] = useState<CreateForm>(DEFAULT_CREATE);
   const [genLoading, setGenLoading] = useState(false);
 
+  // Inline delete confirmation — stores npc.id pending deletion
+  const [confirmDeleteId, setConfirmDeleteId] = useState<number | null>(null);
+
   const { data: npcs = [], isLoading } = useListNpcs(
     session.sessionId,
     { token: session.token },
@@ -75,9 +78,7 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
         setForm(DEFAULT_CREATE);
         onNpcUpdate?.();
       },
-      onError: (err: unknown) => {
-        toast.error(err instanceof Error ? err.message : "Erro ao criar PNJ");
-      },
+      onError: (err: unknown) => toast.error(err instanceof Error ? err.message : "Erro ao criar PNJ"),
     },
   });
 
@@ -87,9 +88,7 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
         qc.invalidateQueries({ queryKey: getListNpcsQueryKey(session.sessionId, { token: session.token }) });
         onNpcUpdate?.();
       },
-      onError: (err: unknown) => {
-        toast.error(err instanceof Error ? err.message : "Erro ao atualizar PNJ");
-      },
+      onError: (err: unknown) => toast.error(err instanceof Error ? err.message : "Erro ao atualizar PNJ"),
     },
   });
 
@@ -98,10 +97,12 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
       onSuccess: () => {
         toast.success("PNJ removido");
         qc.invalidateQueries({ queryKey: getListNpcsQueryKey(session.sessionId, { token: session.token }) });
+        setConfirmDeleteId(null);
         onNpcUpdate?.();
       },
       onError: (err: unknown) => {
         toast.error(err instanceof Error ? err.message : "Erro ao remover PNJ");
+        setConfirmDeleteId(null);
       },
     },
   });
@@ -119,7 +120,8 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
       setGenLoading(true);
       try {
         const res = await fetch(`/api/generate-image?prompt=${encodeURIComponent(form.imageDesc + ", RPG NPC portrait, fantasy art")}&width=300&height=300`);
-        const json = await res.json();
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json() as { url: string };
         pinImageUrl = json.url;
       } catch {
         toast.error("Erro ao gerar imagem, continuando sem imagem");
@@ -144,10 +146,6 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
     });
   }
 
-  function handleHpChange(npc: Npc, value: string) {
-    setEditingHp((p) => ({ ...p, [npc.id]: value }));
-  }
-
   function handleHpBlur(npc: Npc) {
     const val = Number(editingHp[npc.id] ?? npc.currentHp);
     const clamped = Math.max(0, Math.min(npc.maxHp, isNaN(val) ? npc.currentHp : val));
@@ -159,11 +157,10 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
     setEditingHp((p) => { const n = { ...p }; delete n[npc.id]; return n; });
   }
 
-  function handleDelete(npc: Npc) {
-    if (!confirm(`Remover PNJ "${npc.name}"?`)) return;
+  function handleConfirmDelete(npcId: number) {
     deleteNpc.mutate({
       sessionId: session.sessionId,
-      npcId: npc.id,
+      npcId,
       data: { token: session.token },
     });
   }
@@ -192,6 +189,7 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
           const hpPct = Math.max(0, Math.min(100, (npc.currentHp / npc.maxHp) * 100));
           const hpColor = hpPct > 50 ? "#16a34a" : hpPct > 25 ? "#ca8a04" : "#dc2626";
           const editVal = editingHp[npc.id] ?? String(npc.currentHp);
+          const pendingDelete = confirmDeleteId === npc.id;
 
           return (
             <div key={npc.id} className="bg-card border border-border rounded-lg p-4" data-testid={`card-npc-${npc.id}`}>
@@ -199,10 +197,8 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
                 {npc.pinImageUrl ? (
                   <img src={npc.pinImageUrl} alt={npc.name} className="w-12 h-12 rounded-full object-cover border-2 border-destructive/40 shrink-0" />
                 ) : (
-                  <div
-                    className="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold text-white border-2 border-destructive/40 shrink-0"
-                    style={{ background: npc.pinColor ?? "#dc2626" }}
-                  >
+                  <div className="w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold text-white border-2 border-destructive/40 shrink-0"
+                    style={{ background: npc.pinColor ?? "#dc2626" }}>
                     {npc.name.charAt(0)}
                   </div>
                 )}
@@ -213,11 +209,9 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-muted-foreground">HP:</span>
                       <input
-                        type="number"
-                        min={0}
-                        max={npc.maxHp}
+                        type="number" min={0} max={npc.maxHp}
                         value={editVal}
-                        onChange={(e) => handleHpChange(npc, e.target.value)}
+                        onChange={(e) => setEditingHp((p) => ({ ...p, [npc.id]: e.target.value }))}
                         onBlur={() => handleHpBlur(npc)}
                         className="w-14 text-center bg-background border border-input rounded px-1 py-0.5 text-sm font-code text-foreground"
                         data-testid={`input-npc-hp-${npc.id}`}
@@ -226,12 +220,10 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
                     </div>
                   </div>
 
-                  {/* HP bar */}
                   <div className="h-2 rounded-full bg-muted overflow-hidden mb-3">
                     <div className="h-full rounded-full transition-all" style={{ width: `${hpPct}%`, background: hpColor }} />
                   </div>
 
-                  {/* Atributos */}
                   <div className="flex flex-wrap gap-2">
                     {ATTR_KEYS.filter((k) => attrs[k] != null).map((k) => (
                       <span key={k} className="text-xs bg-background border border-border px-1.5 py-0.5 rounded text-muted-foreground">
@@ -241,13 +233,38 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
                   </div>
                 </div>
 
-                <button
-                  className="text-destructive text-xs hover:text-destructive/80 shrink-0 mt-1"
-                  onClick={() => handleDelete(npc)}
-                  data-testid={`button-delete-npc-${npc.id}`}
-                >
-                  Remover
-                </button>
+                {/* Delete button / inline confirmation */}
+                <div className="shrink-0 flex flex-col items-end gap-1 mt-1">
+                  {pendingDelete ? (
+                    <div className="flex items-center gap-1 bg-destructive/10 border border-destructive/40 rounded px-2 py-1">
+                      <span className="text-destructive text-xs">Remover?</span>
+                      <button
+                        className="text-destructive text-xs font-bold hover:text-destructive/80 px-1"
+                        onClick={() => handleConfirmDelete(npc.id)}
+                        disabled={deleteNpc.isPending}
+                        data-testid={`button-confirm-delete-npc-${npc.id}`}
+                      >
+                        Sim
+                      </button>
+                      <span className="text-muted-foreground text-xs">|</span>
+                      <button
+                        className="text-muted-foreground text-xs hover:text-foreground px-1"
+                        onClick={() => setConfirmDeleteId(null)}
+                        data-testid={`button-cancel-delete-npc-${npc.id}`}
+                      >
+                        Não
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      className="text-destructive/60 text-xs hover:text-destructive transition-colors"
+                      onClick={() => setConfirmDeleteId(npc.id)}
+                      data-testid={`button-delete-npc-${npc.id}`}
+                    >
+                      Remover
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           );
@@ -276,10 +293,7 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
               <Label className="text-foreground text-xs">Cor do Pin</Label>
               <div className="flex gap-2 flex-wrap mt-1">
                 {PIN_COLORS.map((c) => (
-                  <button
-                    key={c.value}
-                    type="button"
-                    title={c.label}
+                  <button key={c.value} type="button" title={c.label}
                     className={`w-7 h-7 rounded-full border-2 transition-all ${form.pinColor === c.value ? "border-primary scale-110" : "border-transparent"}`}
                     style={{ background: c.value }}
                     onClick={() => setF("pinColor", c.value)}
@@ -316,16 +330,13 @@ export default function Npcs({ session, onNpcUpdate }: Props) {
               {form.genImage && (
                 <div>
                   <Input value={form.imageDesc} onChange={(e) => setF("imageDesc", e.target.value)} placeholder="Ex: guarda medieval com armadura escura" className="bg-background border-input" data-testid="input-npc-image-desc" />
+                  <p className="text-muted-foreground text-xs mt-1">A geração pode levar alguns segundos</p>
                 </div>
               )}
             </div>
 
-            <Button
-              className="w-full bg-primary text-primary-foreground font-rpg"
-              onClick={handleCreate}
-              disabled={createNpc.isPending || genLoading}
-              data-testid="button-submit-npc"
-            >
+            <Button className="w-full bg-primary text-primary-foreground font-rpg" onClick={handleCreate}
+              disabled={createNpc.isPending || genLoading} data-testid="button-submit-npc">
               {createNpc.isPending || genLoading ? "Criando..." : "Criar PNJ"}
             </Button>
           </div>

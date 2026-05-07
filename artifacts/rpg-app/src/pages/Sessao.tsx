@@ -1,6 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { useParams, useLocation } from "wouter";
-import { toast } from "sonner";
 import { loadSession, clearSession, isMaster, type SessionData } from "@/lib/session";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import MinhaFicha from "@/components/tabs/MinhaFicha";
@@ -32,9 +31,21 @@ export default function Sessao() {
   const [wsConnected, setWsConnected] = useState(false);
   const [diceHistory, setDiceHistory] = useState<DiceHistoryItem[]>([]);
 
+  useEffect(() => {
+    if (session?.sessionName) {
+      document.title = session.sessionName;
+    }
+    return () => {
+      document.title = "Sistema de RPG Online";
+    };
+  }, [session?.sessionName]);
+
   const onDiceRolled = useCallback((evt: { roller: string; dice: string; results: number[]; total: number }) => {
     setDiceHistory((h) => [{ ...evt, timestamp: new Date() }, ...h].slice(0, 20));
   }, []);
+
+  const onConnect = useCallback(() => setWsConnected(true), []);
+  const onDisconnect = useCallback(() => setWsConnected(false), []);
 
   const { send } = useWebSocket({
     sessionId,
@@ -42,6 +53,8 @@ export default function Sessao() {
     token: session?.token ?? "",
     characterId: session?.characterId,
     onDiceRolled,
+    onConnect,
+    onDisconnect,
   });
 
   // Guard: no session or wrong session
@@ -59,12 +72,12 @@ export default function Sessao() {
 
   const master = isMaster(session);
 
-  const tabs: { key: Tab; label: string; masterOnly?: boolean; allSee?: boolean }[] = [
-    { key: "ficha", label: "Minha Ficha" },
+  const tabs: { key: Tab; label: string; masterOnly?: boolean }[] = [
+    { key: "ficha",       label: "Minha Ficha" },
     { key: "personagens", label: "Personagens", masterOnly: true },
-    { key: "npcs", label: "PNJs", masterOnly: true },
-    { key: "mapa", label: "Mapa" },
-    { key: "dados", label: "Dados" },
+    { key: "npcs",        label: "PNJs",        masterOnly: true },
+    { key: "mapa",        label: "Mapa" },
+    { key: "dados",       label: "Dados" },
   ];
 
   const visibleTabs = tabs.filter((t) => !t.masterOnly || master);
@@ -100,8 +113,8 @@ export default function Sessao() {
 
         <div className="flex items-center gap-2">
           <div
-            className={`w-2 h-2 rounded-full ${wsConnected ? "bg-green-500" : "bg-red-500"}`}
-            title={wsConnected ? "Conectado" : "Desconectado"}
+            className={`w-2 h-2 rounded-full transition-colors ${wsConnected ? "bg-green-500" : "bg-red-500"}`}
+            title={wsConnected ? "Conectado" : "Desconectado — reconectando..."}
             data-testid="status-ws"
           />
           <Button
